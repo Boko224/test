@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Болничен мониторинг">
+    <title>Мониторинг на болници и линейки</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+
+<header>
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Меню"><i class="fas fa-bars"></i></button>
+    <h1><i class="fas fa-hospital"></i> Мониторинг на болници и линейки</h1>
+    <p>Система за проследяване на свободни места и линейки в реално време</p>
+    <div class="user-info" id="userInfo" style="display: none;">
+        <div>
+            <div class="user-name" id="userName"></div>
+            <div class="user-role" id="userRole"></div>
+        </div>
+        <button class="logout-btn" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> Изход
+        </button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="sidebar">
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalHospitals">0</div>
+                <div class="stat-label">Болници</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalAmbulances">0</div>
+                <div class="stat-label">Линейки</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalIncidents">0</div>
+                <div class="stat-label">Активни случаи</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalBeds">0</div>
+                <div class="stat-label">Свободни места</div>
+            </div>
+        </div>
+        
+        <!-- Най-близка болница (само за линейки) -->
+        <div class="nearest-hospital" id="nearestHospital" style="display: none;">
+            <h3><i class="fas fa-map-marker-alt"></i> Най-близка болница</h3>
+            <div class="nearest-hospital-name" id="nearestName">-</div>
+            <div class="nearest-hospital-distance" id="nearestDistance">-</div>
+        </div>
+        
+        <!-- Форма за добавяне на случай (само за кол център) -->
+        <div class="section" id="addIncidentSection" style="display: none;">
+            <div class="section-title"><i class="fas fa-plus-circle"></i> Добави нов случай</div>
+            <form id="addIncidentForm" class="action-form">
+                <div class="form-group">
+                    <label for="incidentLocation">
+                        <i class="fas fa-map-marker-alt"></i> Адрес или кликнете на картата
+                    </label>
+                    <div class="location-input-group">
+                        <input type="text" id="incidentLocation" placeholder="ул. Пример 123, София">
+                        <button type="button" class="btn-geocode" onclick="geocodeAddress()" title="Намери на картата">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                    <small class="form-hint">Или кликнете директно на картата за избор на локация</small>
+                    <div id="selectedLocation" class="selected-location" style="display: none;">
+                        <i class="fas fa-check-circle"></i> Локация избрана на картата
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="incidentPriority">
+                        <i class="fas fa-exclamation-triangle"></i> Приоритет
+                    </label>
+                    <select id="incidentPriority" required>
+                        <option value="urgent">Спешен</option>
+                        <option value="high">Висок</option>
+                        <option value="medium">Среден</option>
+                        <option value="low">Нисък</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="incidentType">
+                        <i class="fas fa-stethoscope"></i> Тип случай
+                    </label>
+                    <select id="incidentType" required>
+                        <option value="">Изберете тип</option>
+                        <option value="heart-attack">Инфаркт</option>
+                        <option value="stroke">Инсулт</option>
+                        <option value="trauma">Мозачна травма</option>
+                        <option value="respiratory">Респираторни проблеми</option>
+                        <option value="cardiac-arrest">Сърдечен арест</option>
+                        <option value="accident">Пътнотранспортно произшествие</option>
+                        <option value="fall">Падане</option>
+                        <option value="burn">Изгаряне</option>
+                        <option value="poisoning">Отравяне</option>
+                        <option value="other">Друго</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="incidentComment">
+                        <i class="fas fa-comment"></i> Коментар (по избор)
+                    </label>
+                    <textarea id="incidentComment" rows="3" placeholder="Допълнителна информация за случая..."></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-small">
+                    <i class="fas fa-plus"></i> Добави случай
+                </button>
+            </form>
+        </div>
+        
+        <!-- Форма за промяна на статус на линейка (само за персонал в линейки) -->
+        <div class="section" id="ambulanceStatusSection" style="display: none;">
+            <div class="section-title"><i class="fas fa-ambulance"></i> Статус на линейка</div>
+            <div id="ambulanceStatusCard" class="ambulance-status-card">
+                <div class="ambulance-status-info">
+                    <div class="ambulance-status-id" id="ambulanceStatusId">-</div>
+                    <div class="ambulance-status-current" id="ambulanceStatusCurrent">-</div>
+                </div>
+                <select id="ambulanceStatusSelect" class="status-select">
+                    <option value="available">Свободна</option>
+                    <option value="on-call">На обаждане</option>
+                    <option value="busy">Заета</option>
+                    <option value="returning">Връща се</option>
+                </select>
+                <button onclick="updateAmbulanceStatus()" class="btn btn-primary btn-small">
+                    <i class="fas fa-save"></i> Запази статус
+                </button>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title"><i class="fas fa-hospital"></i> Болници</div>
+            <div id="hospitalsList"></div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title"><i class="fas fa-ambulance"></i> Линейки</div>
+            <div id="ambulancesList"></div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title"><i class="fas fa-exclamation-circle"></i> Активни случаи</div>
+            <div id="incidentsList"></div>
+        </div>
+    </div>
+    
+    <div id="map"></div>
+    
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-icon" style="background: #28a745;"></div>
+            <span>Болница</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-icon" style="background: #ff6b6b;"></div>
+            <span>Линейка</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-icon" style="background: #dc3545;"></div>
+            <span>Случай</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-icon" style="background: #667eea;"></div>
+            <span>Вашата позиция</span>
+        </div>
+    </div>
+</div>
+
+<!-- overlay for mobile sidebar -->
+<div class="sidebar-overlay" id="sidebarOverlay" tabindex="-1"></div>
+
+<footer>
+    <p>Система за мониторинг • Leaflet + OpenStreetMap • Обновява се автоматично</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="auth.js"></script>
+<script src="app.js"></script>
+<script>
+    // Sidebar toggle behavior for mobile
+    (function() {
+        const btn = document.getElementById('sidebarToggle');
+        const overlay = document.getElementById('sidebarOverlay');
+        btn && btn.addEventListener('click', function() {
+            document.body.classList.toggle('sidebar-open');
+        });
+        overlay && overlay.addEventListener('click', function() {
+            document.body.classList.remove('sidebar-open');
+        });
+        // Close sidebar on resize to desktop
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) document.body.classList.remove('sidebar-open');
+        });
+    })();
+
+    // Проверка за автентикация
+    if (!authDB.isAuthenticated()) {
+        window.location.href = 'login.html';
+    } else {
+        // Показване на информация за потребителя
+        const user = authDB.getCurrentUser();
+        document.getElementById('userName').textContent = user.name;
+        document.getElementById('userRole').textContent = getRoleName(user.role);
+        document.getElementById('userInfo').style.display = 'flex';
+        
+        // Функция за изход
+        window.logout = function() {
+            authDB.logout();
+            window.location.href = 'login.html';
+        };
+        
+        // Функция за име на роля
+        function getRoleName(role) {
+            const roleNames = {
+                'admin': 'Администратор',
+                'hospital': 'Болничен персонал',
+                'ambulance': 'Персонал в линейки',
+                'callcenter': 'Кол център'
+            };
+            return roleNames[role] || role;
+        }
+    }
+    
+    // Регистрация на Service Worker
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js')
+                .then(function(registration) {
+                    console.log('ServiceWorker регистриран успешно');
+                })
+                .catch(function(err) {
+                    console.log('ServiceWorker регистрация неуспешна:', err);
+                });
+        });
+    }
+</script>
+
+</body>
+</html>
+

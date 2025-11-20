@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Болничен мониторинг">
+    <title>Вход - Мониторинг на болници и линейки</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="login.css" />
+</head>
+<body class="login-page">
+    <div class="bg-decoration-1"></div>
+    <div class="bg-decoration-2"></div>
+    <div class="decoration-circle"></div>
+    <div class="decoration-circle"></div>
+    <div class="decoration-circle"></div>
+    <div class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <i class="fas fa-hospital"></i>
+                <h1>Мониторинг на болници и линейки</h1>
+                <p>Влезте в системата</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="login">Вход</button>
+                <button class="tab-btn" data-tab="register">Регистрация</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-form active">
+                <div class="form-group">
+                    <label for="loginEmail">
+                        <i class="fas fa-envelope"></i> Имейл
+                    </label>
+                    <input type="email" id="loginEmail" required placeholder="ваш@имейл.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">
+                        <i class="fas fa-lock"></i> Парола
+                    </label>
+                    <input type="password" id="loginPassword" required placeholder="Въведете парола">
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-sign-in-alt"></i> Влез
+                </button>
+
+                <div id="loginError" class="error-message"></div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="auth-form">
+                <div class="form-group">
+                    <label for="registerName">
+                        <i class="fas fa-user"></i> Име
+                    </label>
+                    <input type="text" id="registerName" required placeholder="Вашето име">
+                </div>
+
+                <div class="form-group">
+                    <label for="registerEmail">
+                        <i class="fas fa-envelope"></i> Имейл
+                    </label>
+                    <input type="email" id="registerEmail" required placeholder="ваш@имейл.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="registerPassword">
+                        <i class="fas fa-lock"></i> Парола
+                    </label>
+                    <input type="password" id="registerPassword" required placeholder="Минимум 6 символа">
+                </div>
+
+                <div class="form-group">
+                    <label for="registerRole">
+                        <i class="fas fa-user-tag"></i> Тип профил
+                    </label>
+                    <select id="registerRole" required>
+                        <option value="">Изберете тип профил</option>
+                        <option value="ambulance">Персонал в линейки</option>
+                        <option value="hospital">Персонал в болници</option>
+                        <option value="callcenter">Кол център</option>
+                        <option value="admin">Администратор</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="hospitalSelectGroup" style="display: none;">
+                    <label for="registerHospital">
+                        <i class="fas fa-hospital"></i> Болница
+                    </label>
+                    <select id="registerHospital">
+                        <option value="">Изберете болница</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="ambulanceSelectGroup" style="display: none;">
+                    <label for="registerAmbulance">
+                        <i class="fas fa-ambulance"></i> Линейка
+                    </label>
+                    <select id="registerAmbulance">
+                        <option value="">Изберете линейка</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Регистрирай се
+                </button>
+
+                <div id="registerError" class="error-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="login.js"></script>
+    <script>
+        // Регистрация на Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker регистриран успешно');
+                    })
+                    .catch(function(err) {
+                        console.log('ServiceWorker регистрация неуспешна:', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
+
